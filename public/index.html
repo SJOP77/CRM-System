@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Project CRM</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f6f4e'/%3E%3Cpath d='M8 21V11h4v10zm6 0V8h4v13zm6 0v-7h4v7z' fill='white'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/app.css" />
+  </head>
+  <body>
+    <!-- Shown only when CRM_PASSWORD is set and the visitor is not signed in. -->
+    <div id="login-screen" class="login-screen" hidden>
+      <form id="login-form" class="login-card">
+        <h1>Project CRM</h1>
+        <p class="muted">This system is password protected.</p>
+        <label for="login-password">Password</label>
+        <input id="login-password" type="password" autocomplete="current-password" required />
+        <p id="login-error" class="form-error" hidden></p>
+        <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+      </form>
+    </div>
+
+    <div id="app" class="app" hidden>
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-text">Project CRM</span>
+        </div>
+
+        <nav class="tabs" aria-label="Main views">
+          <button class="tab is-active" data-view="projects" type="button">Projects</button>
+          <button class="tab" data-view="calendar" type="button">Calendar</button>
+          <button class="tab" data-view="drafts" type="button">
+            Email drafts <span id="draft-badge" class="badge" hidden></span>
+          </button>
+        </nav>
+
+        <div class="topbar-actions">
+          <button id="logout-btn" class="btn btn-ghost" type="button" hidden>Sign out</button>
+          <button id="new-project-btn" class="btn btn-primary" type="button">New project</button>
+        </div>
+      </header>
+
+      <section class="stats" id="stats" aria-label="Summary"></section>
+
+      <!-- ------------------------------------------------------ projects --- -->
+      <main id="view-projects" class="view">
+        <div class="toolbar">
+          <div class="field-search">
+            <input
+              id="search"
+              type="search"
+              placeholder="Search projects, companies, contacts or emails"
+              autocomplete="off"
+            />
+          </div>
+          <label class="field-inline">
+            <span>Status</span>
+            <select id="filter-status"><option value="all">All</option></select>
+          </label>
+          <label class="field-inline">
+            <span>Manager</span>
+            <select id="filter-manager"><option value="all">All</option></select>
+          </label>
+          <div class="toolbar-spacer"></div>
+          <button id="import-btn" class="btn btn-ghost" type="button">Import CSV</button>
+          <button id="export-btn" class="btn btn-ghost" type="button">Export CSV</button>
+          <input id="import-file" type="file" accept=".csv,text/csv" hidden />
+        </div>
+
+        <div class="table-wrap">
+          <table class="grid" id="projects-table">
+            <thead>
+              <tr>
+                <th class="sortable" data-sort="project_number">Project No.</th>
+                <th class="sortable" data-sort="project_name">Project Name</th>
+                <th class="sortable" data-sort="project_manager">Project Manager</th>
+                <th class="sortable num" data-sort="estimated_value">Estimated Value</th>
+                <th>Specifier</th>
+                <th>Main Contractor</th>
+                <th>Tiling Contractor</th>
+                <th class="sortable" data-sort="estimated_order_date">Est. Order Date</th>
+                <th class="sortable" data-sort="status">Status</th>
+                <th class="activity-col">Activity</th>
+              </tr>
+            </thead>
+            <tbody id="projects-body"></tbody>
+            <tfoot id="projects-foot"></tfoot>
+          </table>
+        </div>
+        <p id="projects-empty" class="empty" hidden></p>
+      </main>
+
+      <!-- ------------------------------------------------------ calendar --- -->
+      <main id="view-calendar" class="view" hidden>
+        <div class="toolbar">
+          <button id="cal-prev" class="btn btn-ghost" type="button">&larr; Previous</button>
+          <h2 id="cal-title" class="cal-title"></h2>
+          <button id="cal-next" class="btn btn-ghost" type="button">Next &rarr;</button>
+          <div class="toolbar-spacer"></div>
+          <button id="cal-today" class="btn btn-ghost" type="button">This month</button>
+          <button id="run-scheduler-btn" class="btn btn-primary" type="button">
+            Check for due reminders
+          </button>
+        </div>
+
+        <div class="cal-legend">
+          <span><i class="dot dot-specifier"></i> Specifier</span>
+          <span><i class="dot dot-main"></i> Main contractor</span>
+          <span><i class="dot dot-tiling"></i> Tiling contractor</span>
+          <span><i class="dot dot-order"></i> Estimated order date</span>
+        </div>
+
+        <div class="cal-grid" id="cal-grid"></div>
+
+        <h3 class="section-heading">Coming up</h3>
+        <ul class="agenda" id="agenda"></ul>
+      </main>
+
+      <!-- -------------------------------------------------------- drafts --- -->
+      <main id="view-drafts" class="view" hidden>
+        <div class="toolbar">
+          <label class="field-inline">
+            <span>Show</span>
+            <select id="draft-filter">
+              <option value="draft">Waiting to send</option>
+              <option value="sent">Sent</option>
+              <option value="dismissed">Dismissed</option>
+              <option value="all">Everything</option>
+            </select>
+          </label>
+          <div class="toolbar-spacer"></div>
+          <button id="run-scheduler-btn-2" class="btn btn-primary" type="button">
+            Check for due reminders
+          </button>
+        </div>
+        <p class="hint">
+          Drafts are prepared for you here. Nothing is sent automatically &mdash; open a draft in
+          your email program, or download it as a <code>.eml</code> file to edit in Outlook.
+        </p>
+        <div id="drafts-list" class="drafts-list"></div>
+      </main>
+    </div>
+
+    <!-- ------------------------------------------------- project drawer --- -->
+    <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+    <aside id="drawer" class="drawer" hidden aria-label="Project details">
+      <header class="drawer-head">
+        <div>
+          <p class="drawer-number" id="drawer-number"></p>
+          <h2 class="drawer-title" id="drawer-title"></h2>
+        </div>
+        <button id="drawer-close" class="btn btn-icon" type="button" aria-label="Close">&times;</button>
+      </header>
+
+      <nav class="drawer-tabs" id="drawer-tabs" aria-label="Project sections">
+        <button class="dtab is-active" data-pane="details" type="button">Details</button>
+        <button class="dtab" data-pane="contacts" type="button">Contacts</button>
+        <button class="dtab" data-pane="comments" type="button">
+          Comments <span class="count" id="count-comments"></span>
+        </button>
+        <button class="dtab" data-pane="documents" type="button">
+          Documents <span class="count" id="count-documents"></span>
+        </button>
+        <button class="dtab" data-pane="reminders" type="button">
+          Reminders <span class="count" id="count-reminders"></span>
+        </button>
+      </nav>
+
+      <div class="drawer-body">
+        <section class="pane" id="pane-details"></section>
+        <section class="pane" id="pane-contacts" hidden></section>
+        <section class="pane" id="pane-comments" hidden></section>
+        <section class="pane" id="pane-documents" hidden></section>
+        <section class="pane" id="pane-reminders" hidden></section>
+      </div>
+    </aside>
+
+    <!-- --------------------------------------------------------- dialogs --- -->
+    <dialog id="project-dialog" class="dialog">
+      <form id="project-form" method="dialog">
+        <h2 id="project-dialog-title">New project</h2>
+        <div class="grid-2">
+          <label>Project number <span class="req">*</span>
+            <input name="project_number" required maxlength="60" />
+          </label>
+          <label>Project name <span class="req">*</span>
+            <input name="project_name" required maxlength="300" />
+          </label>
+          <label>Project manager
+            <input name="project_manager" maxlength="120" list="manager-options" />
+          </label>
+          <label>Estimated value
+            <input name="estimated_value" inputmode="decimal" placeholder="e.g. 125000" />
+          </label>
+          <label>Estimated order date
+            <input name="estimated_order_date" type="date" />
+          </label>
+          <label>Status
+            <select name="status" id="project-status-select"></select>
+          </label>
+        </div>
+
+        <fieldset class="contacts-fieldset">
+          <legend>Contacts (optional &mdash; you can add these later)</legend>
+          <div id="dialog-contacts"></div>
+        </fieldset>
+
+        <datalist id="manager-options"></datalist>
+        <p class="form-error" id="project-form-error" hidden></p>
+        <footer class="dialog-actions">
+          <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+          <button type="submit" class="btn btn-primary">Save project</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog id="reminder-dialog" class="dialog">
+      <form id="reminder-form" method="dialog">
+        <h2 id="reminder-dialog-title">New reminder</h2>
+
+        <label>Start from a template
+          <select id="preset-select"></select>
+        </label>
+
+        <div class="grid-2">
+          <label>Send to <span class="req">*</span>
+            <select name="role" id="reminder-role"></select>
+          </label>
+          <label>Reminder name <span class="req">*</span>
+            <input name="title" required maxlength="200" placeholder="e.g. Tiling contractor chase" />
+          </label>
+          <label>How often <span class="req">*</span>
+            <select name="frequency" id="reminder-frequency"></select>
+          </label>
+          <label>First / next due date <span class="req">*</span>
+            <input name="next_due" type="date" required />
+          </label>
+          <label id="interval-field" hidden>Days between reminders
+            <input name="interval_days" type="number" min="1" max="3650" />
+          </label>
+        </div>
+
+        <label>Email subject <span class="req">*</span>
+          <input name="subject" required maxlength="500" />
+        </label>
+        <label>Email message <span class="req">*</span>
+          <textarea name="body" rows="12" required maxlength="20000"></textarea>
+        </label>
+
+        <details class="placeholder-help">
+          <summary>Placeholders you can use</summary>
+          <p class="muted">
+            These are filled in automatically when the email is drafted. Click one to insert it.
+          </p>
+          <div id="placeholder-list" class="placeholder-list"></div>
+        </details>
+
+        <label class="checkbox">
+          <input type="checkbox" name="active" checked /> Active
+        </label>
+
+        <p class="form-error" id="reminder-form-error" hidden></p>
+        <footer class="dialog-actions">
+          <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+          <button type="submit" class="btn btn-primary">Save reminder</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog id="confirm-dialog" class="dialog dialog-sm">
+      <h2 id="confirm-title">Are you sure?</h2>
+      <p id="confirm-message"></p>
+      <footer class="dialog-actions">
+        <button type="button" class="btn btn-ghost" data-confirm="no">Cancel</button>
+        <button type="button" class="btn btn-danger" data-confirm="yes">Delete</button>
+      </footer>
+    </dialog>
+
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

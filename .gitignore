@@ -1,0 +1,16 @@
+# Runtime data: the SQLite database and uploaded documents.
+# Back this folder up; never commit it.
+/data/
+*.db
+*.db-wal
+*.db-shm
+
+node_modules/
+npm-debug.log*
+
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+*.tmp
