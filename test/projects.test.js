@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   addComment,
   createProject,
+  createReminder,
   deleteComment,
   getProjectDetail,
   listProjects,
@@ -12,6 +13,7 @@ import {
   upsertContact,
 } from '../src/api.js';
 import { openDb } from '../src/db.js';
+import { addDays, today } from '../src/util.js';
 
 const freshDb = () => openDb(':memory:', { dirs: false });
 
@@ -283,5 +285,51 @@ test('the summary separates the open pipeline from won and lost work', () => {
   assert.equal(summary.pipeline_value, 660000);
   assert.deepEqual(summary.managers, ['Dana Reid', 'John Campbell']);
   assert.equal(summary.open_drafts, 0);
+  db.close();
+});
+
+test('the summary counts reminders coming up in the next week', () => {
+  const db = freshDb();
+  const project = createProject(db, {
+    project_number: 'P-1',
+    project_name: 'T',
+    contacts: { main_contractor: { company: 'Barr', email: 'a@barr.co.uk' } },
+  });
+
+  const base = { role: 'main_contractor', frequency: 'monthly', subject: 'S', body: 'B' };
+  createReminder(db, project.id, { ...base, title: 'Soon', next_due: addDays(today(), 3) });
+  createReminder(db, project.id, { ...base, title: 'Later', next_due: addDays(today(), 40) });
+
+  assert.equal(summarise(db).reminders_due_soon, 1, 'only the one inside 7 days counts');
+  db.close();
+});
+
+test('the summary flags reminders whose role has no email address', () => {
+  const db = freshDb();
+  const project = createProject(db, {
+    project_number: 'P-1',
+    project_name: 'T',
+    contacts: { main_contractor: { company: 'Barr', email: 'a@barr.co.uk' } },
+  });
+
+  const base = { frequency: 'monthly', subject: 'S', body: 'B', next_due: addDays(today(), 3) };
+  createReminder(db, project.id, { ...base, role: 'main_contractor', title: 'Can send' });
+  createReminder(db, project.id, { ...base, role: 'specifier', title: 'Cannot send' });
+
+  assert.equal(summarise(db).reminders_without_email, 1, 'the specifier has no address');
+
+  // Filling the address in clears the warning.
+  upsertContact(db, project.id, 'specifier', { company: 'Fowler', email: 'p@fowler.co.uk' });
+  assert.equal(summarise(db).reminders_without_email, 0);
+
+  // A paused reminder is not a problem to fix.
+  const paused = createReminder(db, project.id, {
+    ...base,
+    role: 'tiling_contractor',
+    title: 'Paused',
+    active: false,
+  });
+  assert.ok(paused.id);
+  assert.equal(summarise(db).reminders_without_email, 0, 'paused reminders are not counted');
   db.close();
 });

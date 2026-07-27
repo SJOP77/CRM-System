@@ -465,6 +465,24 @@ label > textarea {
   text-align: right;
 }
 
+/*
+ * The three contact columns carry a company and an email address, so they are the
+ * widest cells by far. Capping them tighter than the rest keeps the whole row -
+ * including the activity chips - on screen at a normal laptop width.
+ */
+.grid td.contact {
+  max-width: 190px;
+}
+
+/* Company on top, email underneath, each ellipsised on its own line. */
+.cell-stack,
+.cell-stack > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .grid th.sortable {
   cursor: pointer;
   user-select: none;

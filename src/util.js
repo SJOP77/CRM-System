@@ -214,6 +214,21 @@ export function safeFilename(name, fallback = 'file') {
   return base.slice(0, 180) || fallback;
 }
 
+/**
+ * Header values cannot carry non-ASCII bytes, so the browser percent-encodes
+ * filenames and names before sending them. A malformed escape is a bad request,
+ * not a server fault, so fall back to the raw value rather than throwing.
+ */
+export function decodeHeaderValue(value) {
+  const raw = str(value, { max: 400 });
+  if (!raw) return '';
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
 export function firstName(fullName, fallback = 'there') {
   const first = str(fullName).split(/\s+/)[0];
   return first || fallback;

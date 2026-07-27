@@ -29,6 +29,7 @@ import {
   addDays,
   badRequest,
   boolish,
+  decodeHeaderValue,
   notFound,
   nowISO,
   oneOf,
@@ -371,10 +372,7 @@ function removeDocumentFile(projectId, storedName) {
 export async function uploadDocument(db, projectId, req) {
   getProjectOr404(db, projectId);
 
-  const rawName = safeFilename(
-    decodeURIComponent(str(req.headers['x-filename'], { max: 400 })),
-    'upload',
-  );
+  const rawName = safeFilename(decodeHeaderValue(req.headers['x-filename']), 'upload');
   if (!rawName) throw badRequest('A filename is required (x-filename header)');
 
   const buffer = await readBody(req, MAX_UPLOAD_BYTES);
@@ -397,7 +395,7 @@ export async function uploadDocument(db, projectId, req) {
       storedName,
       str(req.headers['content-type'], { max: 120 }) || 'application/octet-stream',
       buffer.length,
-      str(req.headers['x-uploaded-by'], { max: 120 }) || DEFAULT_USER,
+      str(decodeHeaderValue(req.headers['x-uploaded-by']), { max: 120 }) || DEFAULT_USER,
       nowISO(),
     );
 
@@ -721,15 +719,23 @@ export function summarise(db) {
     .prepare("SELECT COUNT(*) AS n FROM email_drafts WHERE status = 'draft'")
     .get().n;
 
-  const overdueReminders = db
+  // Reminders already due are drafted and rolled forward by the scheduler within
+  // half an hour, so "overdue" would read zero almost always. What is useful is
+  // what is about to land.
+  const dueSoon = db
     .prepare('SELECT COUNT(*) AS n FROM reminders WHERE active = 1 AND next_due <= ?')
-    .get(today()).n;
+    .get(addDays(today(), 7)).n;
 
-  const missingEmails = db
+  // Active reminders whose own role has no email address: these silently do
+  // nothing until someone fills the address in, so they are worth surfacing.
+  const remindersWithoutEmail = db
     .prepare(
-      `SELECT COUNT(*) AS n FROM projects p
-        WHERE EXISTS (SELECT 1 FROM reminders r WHERE r.project_id = p.id AND r.active = 1)
-          AND NOT EXISTS (SELECT 1 FROM contacts c WHERE c.project_id = p.id AND c.email <> '')`,
+      `SELECT COUNT(*) AS n FROM reminders r
+        WHERE r.active = 1
+          AND NOT EXISTS (
+            SELECT 1 FROM contacts c
+             WHERE c.project_id = r.project_id AND c.role = r.role AND c.email <> ''
+          )`,
     )
     .get().n;
 
@@ -741,8 +747,8 @@ export function summarise(db) {
     by_status: byStatus,
     managers,
     open_drafts: openDrafts,
-    overdue_reminders: overdueReminders,
-    projects_missing_emails: missingEmails,
+    reminders_due_soon: dueSoon,
+    reminders_without_email: remindersWithoutEmail,
   };
 }
 

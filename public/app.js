@@ -225,7 +225,7 @@ function renderStats() {
   if (!s) return;
 
   const cards = [
-    { label: 'Open pipeline', value: money(s.pipeline_value) || money(0), sub: null },
+    { label: 'Open pipeline', value: money(s.pipeline_value) },
     { label: 'Open projects', value: String(s.pipeline_projects) },
     { label: 'All projects', value: String(s.total_projects) },
     {
@@ -235,12 +235,21 @@ function renderStats() {
       onclick: () => setView('drafts'),
     },
     {
-      label: 'Reminders due',
-      value: String(s.overdue_reminders),
-      alert: s.overdue_reminders > 0,
+      label: 'Due in 7 days',
+      value: String(s.reminders_due_soon),
       onclick: () => setView('calendar'),
     },
   ];
+
+  // Only shown when there is something to fix.
+  if (s.reminders_without_email > 0) {
+    cards.push({
+      label: 'Missing an email',
+      value: String(s.reminders_without_email),
+      alert: true,
+      title: 'Reminders that cannot draft anything until an email address is saved',
+    });
+  }
 
   for (const card of cards) {
     host.append(
@@ -248,6 +257,7 @@ function renderStats() {
         'div',
         {
           class: `stat${card.alert ? ' is-alert' : ''}${card.onclick ? ' is-clickable' : ''}`,
+          ...(card.title ? { title: card.title } : {}),
           ...(card.onclick ? { onclick: card.onclick } : {}),
         },
         [
@@ -275,7 +285,7 @@ function cellCompany(contact) {
   } else if (contact.company && !contact.email) {
     parts.push(el('span', { class: 'cell-sub muted', text: 'no email saved' }));
   }
-  return el('div', {}, parts);
+  return el('div', { class: 'cell-stack', title: [contact.company, contact.email].filter(Boolean).join(' - ') }, parts);
 }
 
 function renderProjects() {
@@ -330,9 +340,9 @@ function renderProjects() {
         el('td', { title: project.project_name, text: project.project_name }),
         el('td', { text: project.project_manager || '—' }),
         el('td', { class: 'num', text: money(project.estimated_value) || '—' }),
-        el('td', {}, cellCompany(project.contacts.specifier)),
-        el('td', {}, cellCompany(project.contacts.main_contractor)),
-        el('td', {}, cellCompany(project.contacts.tiling_contractor)),
+        el('td', { class: 'contact' }, cellCompany(project.contacts.specifier)),
+        el('td', { class: 'contact' }, cellCompany(project.contacts.main_contractor)),
+        el('td', { class: 'contact' }, cellCompany(project.contacts.tiling_contractor)),
         el('td', { text: fmtDate(project.estimated_order_date) || '—' }),
         el('td', {}, el('span', { class: statusClass(project.status), text: project.status })),
         el('td', { class: 'activity-col' }, el('div', { class: 'chips' }, activity)),
@@ -726,6 +736,7 @@ async function uploadFiles(projectId, files) {
         'content-type': file.type || 'application/octet-stream',
         'x-filename': encodeURIComponent(file.name),
         'x-uploaded-by': encodeURIComponent(localStorage.getItem('crm_author') || ''),
+        // Both headers are percent-encoded here and decoded on the server.
       },
     });
     uploaded += 1;
@@ -790,7 +801,7 @@ function renderDocumentsPane() {
           doc.filename,
           el('span', {
             class: 'cell-sub',
-            text: `${fmtBytes(doc.size)} · ${fmtDateTime(doc.created_at)}${doc.uploaded_by ? ` · ${decodeURIComponent(doc.uploaded_by)}` : ''}`,
+            text: `${fmtBytes(doc.size)} · ${fmtDateTime(doc.created_at)}${doc.uploaded_by ? ` · ${doc.uploaded_by}` : ''}`,
           }),
         ]),
         el('a', { class: 'btn btn-sm', href: `/api/documents/${doc.id}/download`, text: 'Download' }),

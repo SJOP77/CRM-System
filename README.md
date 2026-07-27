@@ -42,7 +42,14 @@ they have appointed a tiling contractor.* That template is built in.
 | Project Status | Lead, Specifying, Tender, Awarded, On Hold, Order Placed, Complete, Lost |
 
 The footer totals the estimated value of whatever is currently on screen, so
-filtering by status or manager gives you a running pipeline figure.
+filtering by status or manager gives you a running pipeline figure. A rightmost
+column shows small chips for the number of comments, documents and reminders on
+each project, and flags anything with a draft waiting.
+
+The cards along the top summarise the open pipeline (everything not Complete or
+Lost), how many reminders fall due in the next seven days, and how many drafts are
+waiting. A **Missing an email** card appears only when a reminder cannot do
+anything because no address is saved against its role.
 
 **Click any project** and a panel opens with five tabs:
 

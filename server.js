@@ -88,8 +88,15 @@ function login(req, res, body) {
     return sendJson(res, 401, { error: 'Incorrect password' });
   }
 
+  // Drop expired tokens on each successful sign-in, so the map cannot grow
+  // without bound over a long-running server.
+  const now = Date.now();
+  for (const [token, session] of sessions) {
+    if (session.expires < now) sessions.delete(token);
+  }
+
   const token = randomId(32);
-  sessions.set(token, { expires: Date.now() + SESSION_TTL_MS });
+  sessions.set(token, { expires: now + SESSION_TTL_MS });
 
   res.setHeader(
     'set-cookie',
@@ -105,7 +112,7 @@ function serveStatic(pathname, res) {
   const full = path.join(PUBLIC_DIR, relative);
 
   // Reject anything that resolves outside public/ before touching the disk.
-  if (!full.startsWith(PUBLIC_DIR + path.sep) && full !== path.join(PUBLIC_DIR, 'index.html')) {
+  if (!full.startsWith(PUBLIC_DIR + path.sep)) {
     sendText(res, 403, 'Forbidden');
     return;
   }

@@ -215,6 +215,35 @@ test('the full project lifecycle works over HTTP', async (t) => {
     assert.ok(Buffer.from(download.body).equals(contents), 'the file comes back unchanged');
   });
 
+  await t.test('decodes percent-encoded filenames and uploader names', async () => {
+    const uploaded = await call(`/api/projects/${projectId}/documents`, {
+      method: 'POST',
+      raw: Buffer.from('quote'),
+      headers: {
+        'content-type': 'text/plain',
+        'x-filename': encodeURIComponent('Devis - cafe refurb.txt'),
+        'x-uploaded-by': encodeURIComponent('Jose Muniz'),
+      },
+    });
+
+    assert.equal(uploaded.status, 201);
+    assert.equal(uploaded.body.filename, 'Devis - cafe refurb.txt');
+    assert.equal(uploaded.body.uploaded_by, 'Jose Muniz', 'stored decoded, not percent-encoded');
+
+    await call(`/api/documents/${uploaded.body.id}`, { method: 'DELETE' });
+  });
+
+  await t.test('a malformed upload header is a bad request, not a crash', async () => {
+    const bad = await call(`/api/projects/${projectId}/documents`, {
+      method: 'POST',
+      raw: Buffer.from('data'),
+      headers: { 'content-type': 'text/plain', 'x-filename': '%E0%A4%A' },
+    });
+    // The name is unusable but recoverable, so this must not 500.
+    assert.ok(bad.status === 201 || bad.status === 400, `unexpected ${bad.status}`);
+    if (bad.status === 201) await call(`/api/documents/${bad.body.id}`, { method: 'DELETE' });
+  });
+
   await t.test('deletes the document and removes it from disk', async () => {
     const before = fs.readdirSync(path.join(server.dataDir, 'documents', String(projectId)));
     assert.equal(before.length, 1);

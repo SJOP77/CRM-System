@@ -21,6 +21,21 @@ test('parseCsv strips a UTF-8 BOM and ignores blank lines', () => {
   assert.deepEqual(rows, [['a', 'b'], ['1', '2'], ['3', '4']]);
 });
 
+test('parseCsv accepts CRLF, LF and lone-CR line endings', () => {
+  const expected = [['a', 'b'], ['1', '2']];
+  assert.deepEqual(parseCsv('a,b\r\n1,2\r\n'), expected, 'Windows');
+  assert.deepEqual(parseCsv('a,b\n1,2\n'), expected, 'Unix');
+  assert.deepEqual(parseCsv('a,b\r1,2\r'), expected, 'classic Mac exports');
+  assert.deepEqual(parseCsv('a,b\r\n1,2'), expected, 'no trailing newline');
+});
+
+test('a CRLF inside a quoted field is kept, not treated as a row break', () => {
+  assert.deepEqual(parseCsv('a,b\r\n"line1\r\nline2",2\r\n'), [
+    ['a', 'b'],
+    ['line1\r\nline2', '2'],
+  ]);
+});
+
 test('toCsv quotes what needs quoting and neutralises formulas', () => {
   const csv = toCsv([{ a: 'plain', b: 'has,comma' }], [['a', 'A'], ['b', 'B']]);
   assert.ok(csv.startsWith('﻿A,B\r\n'));
